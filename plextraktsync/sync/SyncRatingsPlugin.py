@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import timezone
 from typing import TYPE_CHECKING
 
 from plextraktsync.factory import logging
@@ -25,6 +26,17 @@ class SyncRatingsPlugin:
     @classmethod
     def factory(cls, sync: Sync):
         return cls(config=sync.config)
+
+    @staticmethod
+    def rating_timestamp(rating):
+        rated_at = rating.rated_at
+        if rated_at is None:
+            return None
+
+        if rated_at.tzinfo is None or rated_at.utcoffset() is None:
+            return rated_at.replace(tzinfo=timezone.utc)
+
+        return rated_at
 
     @hookimpl
     def init(self):
@@ -81,8 +93,8 @@ class SyncRatingsPlugin:
             # side has a timestamp, keep the previous default behavior of
             # preferring Plex when both directions are enabled.
             if m.plex_rating is not None and m.trakt_rating is not None:
-                plex_rated_at = m.plex_rating.rated_at
-                trakt_rated_at = m.trakt_rating.rated_at
+                plex_rated_at = self.rating_timestamp(m.plex_rating)
+                trakt_rated_at = self.rating_timestamp(m.trakt_rating)
                 plex_is_newer = plex_rated_at is None and trakt_rated_at is None
 
                 if plex_rated_at is not None and trakt_rated_at is None:

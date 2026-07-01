@@ -145,6 +145,19 @@ async def test_newer_wins_uses_plex_when_timestamps_are_missing():
 
 
 @pytest.mark.asyncio
+async def test_newer_wins_compares_naive_and_aware_timestamps():
+    media = Media(
+        plex_rating=Rating(9, datetime(2024, 2, 1)),
+        trakt_rating=Rating(8, datetime(2024, 1, 1, tzinfo=UTC)),
+    )
+
+    await sync(media)
+
+    assert media.trakt_rate_calls == 1
+    assert media.plex_rate_calls == 0
+
+
+@pytest.mark.asyncio
 async def test_newer_wins_dry_run_does_not_write():
     media = Media(
         plex_rating=Rating(9, NEWER),
